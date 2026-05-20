@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học liệu Tương tác: Bài 13 - Tổng hợp và phân tích lực</title>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vuedraggable@4.1.0/dist/vuedraggable.umd.min.js"></script>
+
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            startup: { typeset: false } 
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        .animate-fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        [v-cloak] { display: none; }
+    </style>
+</head>
+
+<body class="bg-blue-50 p-4 md:p-8 font-sans min-h-screen text-gray-800">
+    <div id="app" v-cloak class="max-w-6xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden p-6 md:p-8 border border-blue-100">
+        
+        <h1 class="text-3xl font-extrabold text-center text-blue-700 mb-2 uppercase tracking-wide">
+            BÀI 13: TỔNG HỢP VÀ PHÂN TÍCH LỰC. CÂN BẰNG LỰC
+        </h1>
+        <p class="text-center text-gray-500 mb-8 font-medium">Vật lí 10 - Kết nối tri thức với cuộc sống</p>
+
+        <div class="flex flex-wrap border-b-2 border-blue-200 mb-6 gap-1 bg-gray-50 rounded-t-lg">
+            <button v-for="tab in tabs" :key="tab.id" @click="switchTab(tab.id)"
+                :class="['px-6 py-4 font-bold text-lg transition-all duration-300', 
+                         currentTab === tab.id ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-blue-100 hover:text-blue-800']">
+                {{ tab.name }}
+            </button>
+        </div>
+
+        <div class="min-h-[500px]">
+
+            <div v-show="currentTab === 'tab1'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-4 text-blue-800 border-l-4 border-blue-600 pl-3">Thử thách Thiết kế Tiến trình Thực nghiệm</h2>
+                <p class="mb-6 text-gray-700 text-lg">Yêu cầu cần đạt cốt lõi là kiểm chứng quy tắc hình bình hành bằng thực tế. Hãy thảo luận phương án và kéo các thẻ mô tả thao tác ở cột phải thả vào đúng thứ tự tiến trình logic ở cột trái.</p>
+                
+                <div class="flex flex-col md:flex-row gap-8">
+                    <div class="w-full md:w-1/2 flex flex-col gap-5">
+                        <h3 class="font-bold text-xl border-b-2 border-blue-200 pb-2 text-blue-600">Thứ tự tiến trình thực nghiệm</h3>
+                        <div v-for="zone in conceptZones" :key="zone.id" 
+                             class="p-4 rounded-xl border-2 transition-colors duration-300 bg-gray-50"
+                             :class="getZoneColor(zone)">
+                            <div class="font-semibold mb-3 text-lg text-gray-800">{{ zone.title }}</div>
+                            <draggable v-model="zone.items" group="physics" item-key="id" @end="triggerMathJax"
+                                class="min-h-[70px] bg-white rounded-lg border-dashed border-2 border-gray-400 p-2 flex items-center justify-center shadow-inner">
+                                <template #item="{element}">
+                                    <div class="p-3 bg-white shadow-md rounded border border-blue-200 cursor-grab active:cursor-grabbing w-full text-center font-medium text-blue-900">
+                                        {{ element.text }}
+                                    </div>
+                                </template>
+                            </draggable>
+                        </div>
+                    </div>
+
+                    <div class="w-full md:w-1/2 flex flex-col gap-5">
+                        <h3 class="font-bold text-xl border-b-2 border-orange-200 pb-2 text-orange-600">Ngân hàng thao tác (Xáo trộn)</h3>
+                        <div class="bg-orange-50 p-6 rounded-xl min-h-[300px] border border-orange-200 shadow-inner">
+                            <draggable v-model="formulaBank" group="physics" item-key="id" @end="triggerMathJax"
+                                class="flex flex-col gap-4 min-h-[200px]">
+                                <template #item="{element}">
+                                    <div class="p-4 bg-white shadow-md rounded-lg border-l-4 border-orange-500 cursor-grab active:cursor-grabbing hover:bg-orange-100 font-medium text-lg transition-colors">
+                                        {{ element.text }}
+                                    </div>
+                                </template>
+                            </draggable>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab2'" class="animate-fade-in text-lg text-gray-800 leading-relaxed space-y-6">
+                <h2 class="text-2xl font-bold text-blue-800 border-l-4 border-blue-600 pl-3">Khung lý thuyết trọng tâm</h2>
+                
+                <div class="bg-blue-50 p-5 rounded-lg border border-blue-200">
+                    <h3 class="text-xl font-bold text-blue-700 mb-2">1. Định nghĩa Hợp lực & Phép tổng hợp lực</h3>
+                    <p class="mb-3">Tổng hợp lực là phép thay thế các lực tác dụng đồng thời vào cùng một vật bằng một lực có tác dụng giống hệt như các lực ấy. Lực thay thế này gọi là hợp lực.</p>
+                    <p>Biểu thức toán học véc-tơ:</p>
+                    <div class="text-center my-3 bg-white p-3 rounded shadow-sm inline-block w-full text-xl font-semibold">
+                        $$ \vec{F} = \vec{F}_1 + \vec{F}_2 + \vec{F}_3 + \dots $$
+                    </div>
+                </div>
+
+                <div class="bg-green-50 p-5 rounded-lg border border-green-200">
+                    <h3 class="text-xl font-bold text-green-700 mb-2">2. Tổng hợp hai lực đồng quy – Quy tắc hình bình hành</h3>
+                    <p class="mb-3">Phép tổng hợp hai lực đồng quy tuân theo quy tắc hình bình hành. Biểu thức độ lớn tổng quát của véc-tơ đường chéo:</p>
+                    <div class="text-center my-3 bg-white p-3 rounded shadow-sm inline-block w-full text-xl font-semibold">
+                        $$ F = \sqrt{F_1^2 + F_2^2 + 2F_1F_2\cos\alpha} $$
+                    </div>
+                    <p class="mt-3">Độ lớn của hợp lực luôn thỏa mãn hệ thức giới hạn hình học:</p>
+                    <div class="text-center my-3 bg-white p-3 rounded shadow-sm inline-block w-full text-xl font-semibold">
+                        $$ |F_1 - F_2| \le F \le F_1 + F_2 $$
+                    </div>
+                </div>
+
+                <div class="bg-purple-50 p-5 rounded-lg border border-purple-200">
+                    <h3 class="text-xl font-bold text-purple-700 mb-2">3. Điều kiện cân bằng lực</h3>
+                    <p class="mb-3">Khi tổng hợp tất cả các lực tác dụng lên vật bằng 0, vật sẽ ở trạng thái đứng yên cân bằng (chất điểm cân bằng):</p>
+                    <div class="text-center my-3 bg-white p-3 rounded shadow-sm inline-block w-full text-xl font-semibold">
+                        $$ \vec{F} = \vec{F}_1 + \vec{F}_2 + \vec{F}_3 + \dots = \vec{0} $$
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab3'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-2 text-blue-800 border-l-4 border-blue-600 pl-3">Khảo sát Đồ thị biến thiên Hợp lực động</h2>
+                <p class="mb-6 text-gray-700 text-lg">Thay đổi độ lớn lực thành phần $F_1$, $F_2$ bằng thanh trượt để quan sát sự thay đổi tức thời (Real-time) của đường cong biểu diễn độ lớn hợp lực $F$ phụ thuộc vào góc kẹp $\alpha$ từ $0^\circ$ đến $180^\circ$.</p>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-1 bg-gray-50 p-6 rounded-xl border border-gray-300 shadow-sm flex flex-col justify-center">
+                        <h3 class="font-bold text-xl mb-6 text-gray-800 border-b pb-2">Thông số lực thành phần</h3>
+                        
+                        <div class="mb-8">
+                            <label class="flex justify-between font-bold text-lg mb-2 text-blue-700">
+                                <span>Lực thành phần $F_1$</span>
+                                <span>{{ f1 }} N</span>
+                            </label>
+                            <input type="range" v-model.number="f1" @input="updateChartRealtime" min="0" max="20" step="0.5" class="w-full h-3 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <div class="mb-8">
+                            <label class="flex justify-between font-bold text-lg mb-2 text-orange-600">
+                                <span>Lực thành phần $F_2$</span>
+                                <span>{{ f2 }} N</span>
+                            </label>
+                            <input type="range" v-model.number="f2" @input="updateChartRealtime" min="0" max="20" step="0.5" class="w-full h-3 bg-orange-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <div class="mt-4 bg-blue-100 p-4 rounded-lg border border-blue-300 shadow-inner space-y-2">
+                            <p class="text-sm font-semibold text-blue-800 text-center">Giới hạn độ lớn hợp lực theo lý thuyết:</p>
+                            <div class="flex justify-between text-base font-bold text-blue-900 px-4">
+                                <span>Cực tiểu ($F_{min}$): {{ Math.abs(f1 - f2).toFixed(1) }} N</span>
+                                <span>Cực đại ($F_{max}$): {{ (f1 + f2).toFixed(1) }} N</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 bg-white p-4 rounded-xl border border-gray-200 shadow-md">
+                        <div class="relative w-full h-[400px]">
+                            <canvas id="forceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab4'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-4 text-blue-800 border-l-4 border-blue-600 pl-3">Trắc nghiệm phát triển tư duy Vật lý</h2>
+                <p class="mb-6 text-gray-700 text-lg">Hệ thống gồm các câu hỏi quét từ mức độ Nhận biết đến Vận dụng cao. Phản hồi thông minh sẽ phân tích sâu cấu trúc sai lầm để định hướng lại tư duy học sinh.</p>
+                
+                <div class="flex flex-col gap-8">
+                    <div v-for="(q, qIndex) in quizData" :key="q.id" class="bg-white p-6 rounded-xl border shadow-sm border-gray-200">
+                        <span class="inline-block px-4 py-1 bg-blue-100 text-blue-800 text-sm font-bold rounded-full mb-3 shadow-sm">
+                            Mức độ: {{ q.level }}
+                        </span>
+                        
+                        <p class="text-xl font-bold mb-4 text-gray-800 leading-snug" v-html="q.question"></p>
+                        
+                        <div v-if="q.type === 'choice'" class="flex flex-col gap-3">
+                            <div v-for="option in q.options" :key="option.id"
+                                 @click="selectOption(q, option)"
+                                 :class="['p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 text-lg', getOptionClass(q, option)]">
+                                <span class="font-bold mr-3 bg-white px-2 py-1 rounded shadow-sm">{{ option.id }}</span> 
+                                <span v-html="option.text"></span>
+                            </div>
+                            
+                            <div v-if="q.selectedOption" 
+                                 :class="['mt-4 p-5 rounded-lg border-l-4 animate-fade-in text-lg shadow-inner', 
+                                          q.selectedOption.isCorrect ? 'bg-green-50 border-green-500 text-green-900' : 'bg-orange-50 border-orange-500 text-orange-900']">
+                                <p class="font-bold mb-1">{{ q.selectedOption.isCorrect ? '🎉 Chúc mừng!' : '💡 Phân tích lỗi tư duy:' }}</p>
+                                <p v-html="q.selectedOption.feedback"></p>
+                            </div>
+                        </div>
+
+                        <div v-if="q.type === 'input'" class="flex flex-col gap-4">
+                            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-gray-50 p-5 rounded-lg border border-gray-200">
+                                <label class="font-bold text-gray-700 text-lg">Nhập đáp án số:</label>
+                                <input type="text" v-model="q.studentAnswer" placeholder="Ví dụ: 0,06" 
+                                       class="p-3 border-2 border-gray-400 rounded-lg text-lg w-full sm:w-64 focus:outline-none focus:border-blue-500 font-bold text-center tracking-wider shadow-sm">
+                                <button @click="checkInput(q)" class="px-8 py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-colors text-lg shadow-md w-full sm:w-auto">
+                                    Kiểm tra kết quả
+                                </button>
+                            </div>
+                            
+                            <div v-if="q.isAnswered" 
+                                 :class="['mt-2 p-5 rounded-lg border-l-4 animate-fade-in text-lg shadow-inner', 
+                                          q.isCorrect ? 'bg-green-50 border-green-500 text-green-900' : 'bg-orange-50 border-orange-500 text-orange-900']">
+                                <p class="font-bold mb-1">{{ q.isCorrect ? '🎉 Kết quả hoàn hảo!' : '💡 Hướng dẫn lập luận:' }}</p>
+                                <p v-html="q.isCorrect ? q.feedbackSuccess : q.feedbackError"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const app = Vue.createApp({
+            data() {
+                return {
+                    tabs: [
+                        { id: 'tab1', name: '1. Khởi động' },
+                        { id: 'tab2', name: '2. Lý thuyết cốt lõi' },
+                        { id: 'tab3', name: '3. Mô phỏng Đồ thị F(α)' },
+                        { id: 'tab4', name: '4. Đánh giá Năng lực' }
+                    ],
+                    currentTab: 'tab1',
+
+                    // Khởi tạo các mảng quản lý Kéo - Thả của Tab 1
+                    conceptZones: [
+                        { id: 'boc_lo_van_de', title: 'Bước 1: Bộc lộ vấn đề và Thiết lập dụng cụ thực hành', items: [] },
+                        { id: 'do_thanh_phan', title: 'Bước 2: Thu thập dữ liệu hai lực thành phần và góc hình học', items: [] },
+                        { id: 'tim_hop_luc_thuc_nghiem', title: 'Bước 3: Thực hiện phương án tìm lực thay thế (Hợp lực đo đạc thực tế)', items: [] },
+                        { id: 'doi_chieu_hop_thuc_hoa', title: 'Bước 4: Đối chiếu Quy tắc hình bình hành để hợp thức hóa lý thuyết', items: [] }
+                    ],
+                    formulaBank: [
+                        { id: 'step_c', text: 'Bố trí dụng cụ trên bảng thép gồm: dây cao su, hai lực kế mắc đồng quy tại một điểm O cố định và thước đo góc hình học.', matchId: 'boc_lo_van_de' },
+                        { id: 'step_a', text: 'Móc hai lực kế kéo căng dây cao su đến vị trí O xác định. Ghi lại giá trị F1, F2 trên mỗi lực kế và đo góc góc lệch alpha.', matchId: 'do_thanh_phan' },
+                        { id: 'step_d', text: 'Đánh dấu điểm O. Tháo hai lực kế ra, dùng một lực kế đơn lẻ kéo dây cao su đúng đến vị trí O đã đánh dấu và ghi lại giá trị F đo được.', matchId: 'tim_hop_luc_thuc_nghiem' },
+                        { id: 'step_b', text: 'Dựng hình bình hành lực lý thuyết dựa trên thông số F1, F2, alpha. So sánh véc-tơ đường chéo với véc-tơ lực thay thế F thực tế.', matchId: 'doi_chieu_hop_thuc_hoa' }
+                    ],
+
+                    // Khởi tạo biến số cho đồ thị biến thiên Tab 3
+                    f1: 6.0,     
+                    f2: 8.0,
+                    myChart: null, 
+
+                    // Ngân hàng câu hỏi ma trận 4 mức độ Tab 4
+                    quizData: [
+                        {
+                            id: 1, level: 'Nhận biết', type: 'choice',
+                            question: 'Phát biểu nào sau đây là đúng nhất khi định nghĩa về phép tổng hợp lực tác dụng lên một vật?',
+                            options: [
+                                { id: 'A', text: 'Tổng hợp lực là phép thay thế một lực bằng nhiều lực thành phần vuông góc sao cho hiệu quả động học không thay đổi.', isCorrect: false, feedback: '<b>Lỗi đảo ngược khái niệm:</b> Bạn đang bị nhầm sang định nghĩa của phép phân tích lực. Tổng hợp lực là gom các lực tác dụng đồng thời thành một lực đại diện duy nhất.' },
+                                { id: 'B', text: 'Tổng hợp lực là phép thay thế các lực tác dụng đồng thời vào cùng một vật bằng một lực có tác dụng giống hệt như các lực ấy.', isCorrect: true, feedback: '<b>Chính xác!</b> Lực thay thế này được gọi là hợp lực và nó có tác dụng cơ học hoàn toàn tương đương với hệ các lực thành phần ban đầu.' },
+                                { id: 'C', text: 'Độ lớn của hợp lực của hai lực đồng quy luôn luôn bằng tổng đại số của các lực thành phần.', isCorrect: false, feedback: '<b>Lỗi ngộ nhận toán học đại số:</b> Lực là một đại lượng vectơ. Độ lớn của hợp lực phụ thuộc vào hệ thức góc lượng giác giữa hai véc-tơ chứ không đơn giản là lấy độ lớn cộng số học đại số thông thường.' },
+                                { id: 'D', text: 'Hợp lực của hai lực đồng quy luôn luôn vuông góc với trục đối xứng của hai lực thành phần.', isCorrect: false, feedback: '<b>Lỗi ngộ nhận hình học:</b> Vectơ hợp lực trùng với hướng của đường chéo hình bình hành dựng từ hai cạnh lực thành phần, không phải lúc nào cũng vuông góc.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 2, level: 'Thông hiểu', type: 'choice',
+                            question: 'Cho hai lực đồng quy có độ lớn lần lượt là $F_1 = 6\\text{ N}$ và $F_2 = 8\\text{ N}$. Độ lớn hợp lực của hai lực này <b>không thể</b> nhận giá trị nào sau đây?',
+                            options: [
+                                { id: 'A', text: '$15\\text{ N}$', isCorrect: true, feedback: '<b>Hoàn toàn chính xác!</b> Độ lớn của hợp lực véc-tơ bắt buộc phải tuân theo bất đẳng thức giới hạn hình học: $|F_1 - F_2| \\le F \\le F_1 + F_2$. Với thông số đề bài cho, hợp lực phải nằm trong khoảng từ $2\\text{ N}$ đến $14\\text{ N}$. Giá trị $15\\text{ N}$ vượt ra ngoài khoảng giới hạn này nên không thể tồn tại.' },
+                                { id: 'B', text: '$10\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi logic giới hạn:</b> Giá trị $10\\text{ N}$ hoàn toàn có thể xảy ra khi góc giữa hai lực thành phần bằng $90^\\circ$ (áp dụng Pitago: $\\sqrt{6^2 + 8^2} = 10\\text{ N}$). Nó nằm trong khoảng hợp lệ $[2\\text{ N}; 14\\text{ N}]$.' },
+                                { id: 'C', text: '$2\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi cực trị hình học:</b> Giá trị $2\\text{ N}$ là hợp lực cực tiểu ($F_{min}$), đạt được khi hai véc-tơ lực cùng phương nhưng ngược chiều nhau ($8 - 6 = 2\\text{ N}$). Đây là một trạng thái hoàn toàn tồn tại.' },
+                                { id: 'D', text: '$14\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi cực trị hình học:</b> Giá trị $14\\text{ N}$ là hợp lực cực đại ($F_{max}$), đạt được khi hai véc-tơ lực cùng phương và cùng chiều nhau ($8 + 6 = 14\\text{ N}$). Trạng thái này hoàn toàn có thể xảy ra.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 3, level: 'Vận dụng', type: 'choice',
+                            question: 'Hai tàu kéo giống nhau dùng dây cáp để kéo một tàu chở hàng bị chết máy vào cảng. Giả sử lực kéo của mỗi tàu đều có độ lớn bằng $8000\\text{ N}$ và góc tạo bởi hai dây cáp kéo bằng $30^\\circ$. Độ lớn hợp lực tác dụng vào tàu chở hàng là bao nhiêu?',
+                            options: [
+                                { id: 'A', text: '$16000\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi ngộ nhận trùng hướng:</b> Bạn đã lấy thẳng $8000 + 8000 = 16000\\text{ N}$. Phép cộng đại số này chỉ đúng khi góc giữa hai véc-tơ bằng $0^\circ$ (hai dây kéo song song cùng hướng). Hãy chú ý đề bài cho góc nghiêng bằng $30^\circ$.' },
+                                { id: 'B', text: '$11314\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi áp dụng thông số góc:</b> Giá trị $11314\\text{ N}$ là kết quả của hợp lực khi góc tạo bởi hai dây cáp bằng $90^\\circ$ ($8000\\sqrt{2}\\text{ N}$). Hãy tính toán lại dựa trên góc thực tế là $30^\circ$.' },
+                                { id: 'C', text: '$15455\\text{ N}$', isCorrect: true, feedback: '<b>Chính xác!</b> Vì hai lực thành phần bằng nhau về độ lớn ($F_1 = F_2 = F_0 = 8000\\text{ N}$), ta áp dụng biểu thức thu gọn của hình thoi: $F = 2 \\cdot F_0 \\cdot \\cos(\\alpha / 2) = 2 \\cdot 8000 \\cdot \\cos(15^\\circ) \\approx 15455\\text{ N}$. Đường chéo hình thoi chính là hợp lực kéo tàu.' },
+                                { id: 'D', text: '$13856\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi nhầm góc lượng giác:</b> Giá trị $13856\\text{ N}$ xuất hiện khi góc tạo bởi hai cáp kéo bằng $60^\\circ$ ($8000\\sqrt{3}\\text{ N}$). Hãy sử dụng góc $30^\circ$ đề bài cho.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 4, level: 'Vận dụng cao', type: 'input',
+                            question: 'Một con nhện treo mình cân bằng dưới một sợi tơ thẳng đứng thì bị một cơn gió thổi theo phương nằm ngang làm dây treo lệch đi so với phương thẳng đứng một góc $30^\\circ$. Biết trọng lượng của con nhện là $P = 0,1\\text{ N}$. Xác định độ lớn của lực mà gió tác dụng lên con nhện ở vị trí cân bằng (đơn vị: N)? <br><span class="text-sm text-red-600 mt-2 block italic">*Lưu ý: Kết quả phải định dạng chính xác 4 ký tự, bao gồm cả dấu phẩy (Ví dụ: 0,12 hoặc 0,06).*</span>',
+                            // ĐÃ CẬP NHẬT ĐÁP ÁN: Sửa từ '0,058' thành '0,06' để đạt chuẩn làm tròn và đủ 4 ký tự
+                            correctAnswer: '0,06',
+                            feedbackSuccess: '🎉 <b>Quá tuyệt vời! Bạn đã làm chủ phương pháp phân tích lực vuông góc kết hợp điều kiện cân bằng:</b><br>1. Con nhện cân bằng dưới tác dụng của 3 lực: Trọng lực $\\vec{P}$ hướng xuống, lực gió $\\vec{F}$ nằm ngang, lực căng véc-tơ $\\vec{T}$ chạy dọc sợi tơ.<br>2. Theo điều kiện chất điểm cân bằng: $\\vec{P} + \\vec{F} + \\vec{T} = \\vec{0} \\Rightarrow \\vec{F}_{hl} = \\vec{P} + \\vec{F} = -\\vec{T}$.<br>3. Dựng tam giác lực vuông tại vectơ lực gió, góc lệch giữa đường chéo căng dây và trục thẳng đứng trọng lực bằng $30^\\circ$. Áp dụng hàm lượng giác: $\\tan(30^\\circ) = F / P \\Rightarrow F = P \\cdot \\tan(30^\\circ) = 0,1 \\cdot (1/\\sqrt{3}) \\approx 0,05773\\text{ N}$. Làm tròn đến hai chữ số thập phân theo chuẩn để thỏa mãn định dạng 4 ký tự là <b>0,06</b>.',
+                            feedbackError: '💡 <b>Hướng dẫn lập luận tháo gỡ nút thắt bài toán:</b><br>1. Hãy chú ý rằng lực gió tác dụng theo phương nằm ngang tạo với trọng lực thẳng đứng một góc vuông $90^\\circ$.<br>2. Hợp lực của chúng ($\vec{F}_{hl}$) sẽ cân bằng trực đối với lực căng sợi dây tơ $\vec{T}$, tạo thành một tam giác vuông có góc lệch của cạnh huyền so với trọng lực bằng $30^\\circ$.<br>3. Thiết lập công thức lượng giác: $\\tan(30^\\circ) = F_{gió} / P$. Khi tính toán bằng máy tính cầm tay, bạn sẽ nhận được giá trị $0,05773...\\text{ N}$. Hãy làm tròn theo đúng chuẩn kỹ thuật thành 2 chữ số thập phân là <b>0,06</b> (đáp ứng đúng điều kiện chuỗi gồm 4 ký tự) và nhập lại nhé.',
+                            studentAnswer: '',
+                            isAnswered: false,
+                            isCorrect: false
+                        }
+                    ]
+                }
+            },
+            mounted() {
+                this.initChart();
+                this.triggerMathJax();
+            },
+            methods: {
+                // Xử lý chuyển đổi Tab mượt mà và tự động kích hoạt render lại công thức
+                switchTab(tabId) {
+                    this.currentTab = tabId;
+                    this.triggerMathJax();
+                    
+                    // Khắc phục lỗi Canvas co giãn kích thước do tính chất v-show ẩn phần tử
+                    if (tabId === 'tab3' && this.myChart) {
+                        this.$nextTick(() => {
+                            this.myChart.resize();
+                        });
+                    }
+                },
+                // Hàm gọi MathJax quét lại giao diện động để render ký tự toán học thành dạng đồ họa chuẩn
+                triggerMathJax() {
+                    this.$nextTick(() => {
+                        if (window.MathJax && window.MathJax.typesetPromise) {
+                            window.MathJax.typesetPromise().catch((err) => console.log('MathJax Error: ', err));
+                        }
+                    });
+                },
+                // Xác định màu sắc của ô thả dựa trên kết quả kiểm tra tính đúng đắn của thao tác kéo thả
+                getZoneColor(zone) {
+                    if (zone.items.length === 0) return 'border-gray-300 bg-gray-50';
+                    const droppedItem = zone.items[0];
+                    return droppedItem.matchId === zone.id ? 'bg-green-100 border-green-500 text-green-900' : 'bg-red-100 border-red-500 text-red-900';
+                },
+                // Tạo dữ liệu mảng liên tục phục vụ vẽ đồ thị hình bình hành lực biến thiên theo góc alpha
+                generateChartData() {
+                    const labels = [];
+                    const forceData = [];
+                    // Chạy lặp từ góc 0 độ đến 180 độ, mỗi bước nhảy 10 độ để tạo đường cong sắc nét
+                    for (let angleDeg = 0; angleDeg <= 180; angleDeg += 10) {
+                        labels.push(angleDeg + '°');
+                        const angleRad = (angleDeg * Math.PI) / 180; // Chuyển đổi đơn vị sang Radian phục vụ hàm Math.cos
+                        const f_hl = Math.sqrt(
+                            Math.pow(this.f1, 2) + 
+                            Math.pow(this.f2, 2) + 
+                            2 * this.f1 * this.f2 * Math.cos(angleRad)
+                        );
+                        forceData.push(f_hl.toFixed(2));
+                    }
+                    return { labels, forceData };
+                },
+                // Khởi tạo đồ thị đường Chart.js nguyên bản
+                initChart() {
+                    const ctx = document.getElementById('forceChart').getContext('2d');
+                    const { labels, forceData } = this.generateChartData();
+
+                    // Sử dụng Vue.markRaw nhằm ngăn chặn Vue theo dõi đệ quy làm giảm hiệu năng hệ thống
+                    this.myChart = Vue.markRaw(new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Độ lớn Hợp lực F (N)',
+                                data: forceData,
+                                borderColor: 'rgba(37, 99, 235, 1)', 
+                                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                                borderWidth: 3,
+                                fill: true,
+                                tension: 0.3, 
+                                pointRadius: 3,
+                                pointHoverRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: {
+                                duration: 100, 
+                                easing: 'linear'
+                            },
+                            scales: {
+                                x: { 
+                                    title: { display: true, text: 'Góc tạo bởi hai lực góc α (độ)', font: { size: 14, weight: 'bold' } },
+                                    grid: { display: false }
+                                },
+                                y: { 
+                                    title: { display: true, text: 'Độ lớn hợp lực F (N)', font: { size: 14, weight: 'bold' } },
+                                    min: 0,
+                                    max: 40
+                                }
+                            },
+                            plugins: {
+                                legend: { labels: { font: { size: 14, weight: 'bold' } } }
+                            }
+                        }
+                    }));
+                },
+                // Phương thức cập nhật mảng dữ liệu tức thời khi học sinh kéo thanh trượt Slider
+                updateChartRealtime() {
+                    if (!this.myChart) return;
+                    const { forceData } = this.generateChartData();
+                    this.myChart.data.datasets[0].data = forceData;
+                    this.myChart.update();
+                },
+                // Xử lý sự kiện học sinh chọn phương án trắc nghiệm lựa chọn
+                selectOption(question, option) {
+                    question.selectedOption = option;
+                    this.triggerMathJax(); 
+                },
+                // Trả về lớp CSS quy định màu sắc phương án khi học sinh chọn lựa câu hỏi
+                getOptionClass(question, option) {
+                    if (!question.selectedOption) return 'bg-gray-50 border-gray-200 hover:border-blue-400 hover:bg-blue-50';
+                    if (question.selectedOption.id === option.id) {
+                        return option.isCorrect ? 'bg-green-100 border-green-600 text-green-900 shadow-md font-medium' : 'bg-red-100 border-red-600 text-red-900 shadow-md font-medium';
+                    }
+                    return 'bg-gray-50 border-gray-200 opacity-50';
+                },
+                // Kiểm tra kết quả đáp án ngắn (điền số thập phân câu vận dụng cao)
+                checkInput(question) {
+                    question.isAnswered = true;
+                    // Chuẩn hóa chuỗi nhập: cắt khoảng trống, thay thế dấu chấm thành dấu phẩy đồng bộ font tiếng Việt số học
+                    const processedAns = question.studentAnswer.trim().replace('.', ',');
+                    question.isCorrect = (processedAns === question.correctAnswer);
+                    this.triggerMathJax();
+                }
+            },
+            updated() {
+                this.triggerMathJax();
+            }
+        });
+
+        app.component('draggable', vuedraggable);
+        app.mount('#app');
+    </script>
+</body>
+</html>
